@@ -1,0 +1,41 @@
+"""Configuração central: tudo vem do ambiente (.env). Nenhum ID fixo no código."""
+import os
+from dataclasses import dataclass
+from typing import Optional
+
+from dotenv import load_dotenv
+
+
+class ConfigError(RuntimeError):
+    """Variável de ambiente obrigatória ausente."""
+
+
+def _require(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise ConfigError(
+            f"Variável de ambiente obrigatória ausente: {name}. Veja o arquivo .env.example"
+        )
+    return value
+
+
+@dataclass(frozen=True)
+class Settings:
+    project_id: str
+    location: Optional[str]
+    bucket: Optional[str]
+    max_bytes_billed: int
+    source_project: str
+    source_dataset: str
+
+
+def load_settings() -> Settings:
+    load_dotenv()
+    return Settings(
+        project_id=_require("GCP_PROJECT_ID"),
+        location=os.getenv("GCP_LOCATION") or None,
+        bucket=os.getenv("GCS_BUCKET") or None,
+        max_bytes_billed=int(os.getenv("MAX_BYTES_BILLED", "1000000000")),
+        source_project=os.getenv("SOURCE_PROJECT", "basedosdados"),
+        source_dataset=os.getenv("SOURCE_DATASET", "br_inep_avaliacao_alfabetizacao"),
+    )
