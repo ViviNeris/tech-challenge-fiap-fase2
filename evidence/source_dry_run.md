@@ -1,6 +1,6 @@
 # Dry run das tabelas de origem
 
-- Data (UTC): 2026-11-27 14:48:07
+- Data (UTC): 2026-11-30 13:42:20
 - Projeto de cobrança: tc-alfabetizacao-123456
 - Fonte: basedosdados.br_inep_avaliacao_alfabetizacao
 - Localização: US

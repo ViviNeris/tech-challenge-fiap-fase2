@@ -10,7 +10,7 @@ from google.cloud import bigquery
 
 from tc_alfabetizacao.config import Settings, load_settings
 
-TABELAS = [
+TABLES = [
     "alunos",
     "municipio",
     "uf",
@@ -19,11 +19,11 @@ TABELAS = [
     "meta_alfabetizacao_municipio",
     "dicionario",
 ]
-SAIDA = Path("evidencias") / "dry_run_fontes.md"
+OUTPUT = Path("evidence") / "source_dry_run.md"
 MIB = 1024 * 1024
 
 
-def estimar_bytes(client, sql: str, location, max_bytes: int) -> int:
+def estimate_bytes(client, sql: str, location, max_bytes: int) -> int:
     """Dry run de uma consulta. Devolve os bytes que ela leria."""
     cfg = bigquery.QueryJobConfig(
         dry_run=True, use_query_cache=False, maximum_bytes_billed=max_bytes
@@ -32,19 +32,19 @@ def estimar_bytes(client, sql: str, location, max_bytes: int) -> int:
     return int(job.total_bytes_processed)
 
 
-def medir_tabela(client, s: Settings, nome: str) -> Dict:
+def measure_table(client, s: Settings, nome: str) -> Dict:
     """Mede SELECT * e cada coluna isolada de uma tabela de origem."""
     ref = f"{s.source_project}.{s.source_dataset}.{nome}"
     esquema = client.get_table(ref).schema  # metadados: sem custo
-    total = estimar_bytes(client, f"SELECT * FROM `{ref}`", s.location, s.max_bytes_billed)
+    total = estimate_bytes(client, f"SELECT * FROM `{ref}`", s.location, s.max_bytes_billed)
     por_coluna = [
-        (c.name, estimar_bytes(client, f"SELECT `{c.name}` FROM `{ref}`", s.location, s.max_bytes_billed))
+        (c.name, estimate_bytes(client, f"SELECT `{c.name}` FROM `{ref}`", s.location, s.max_bytes_billed))
         for c in esquema
     ]
     return {"tabela": nome, "select_estrela": total, "colunas": por_coluna}
 
 
-def formatar_md(resultados: List[Dict], s: Settings, quando: datetime) -> str:
+def format_md(resultados: List[Dict], s: Settings, quando: datetime) -> str:
     """Monta o relatório em Markdown (função pura, fácil de testar)."""
     linhas = [
         "# Dry run das tabelas de origem",
@@ -77,12 +77,12 @@ def main() -> None:
     if not s.location:
         raise SystemExit("Defina GCP_LOCATION=US no .env antes de rodar.")
     client = bigquery.Client(project=s.project_id)
-    resultados = [medir_tabela(client, s, t) for t in TABELAS]
-    relatorio = formatar_md(resultados, s, datetime.now(timezone.utc))
-    SAIDA.parent.mkdir(parents=True, exist_ok=True)
-    SAIDA.write_text(relatorio, encoding="utf-8")
+    resultados = [measure_table(client, s, t) for t in TABLES]
+    relatorio = format_md(resultados, s, datetime.now(timezone.utc))
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text(relatorio, encoding="utf-8")
     print(relatorio)
-    print(f"Relatório salvo em {SAIDA}")
+    print(f"Relatório salvo em {OUTPUT}")
 
 
 if __name__ == "__main__":
