@@ -42,6 +42,48 @@ def build_queries(source: str) -> dict[str, str]:
             FROM `{source}.uf` GROUP BY ano, rede, serie ORDER BY ano, rede, serie""",
     }
 
+def build_round2_queries(source: str) -> dict[str, str]:
+    """Segunda rodada: significado das colunas de presença, nulos cruzados, prefixos de UF e metas."""
+    years = range(2024, 2031)
+    null_meta = ", ".join(f"COUNTIF(meta_alfabetizacao_{y} IS NULL) AS null_{y}" for y in years)
+    return {
+        "7. Dicionário (presenca, preenchimento_caderno, caderno)": f"""
+            SELECT id_tabela, nome_coluna, chave, cobertura_temporal, valor
+            FROM `{source}.dicionario`
+            WHERE id_tabela = 'alunos'
+              AND nome_coluna IN ('presenca', 'preenchimento_caderno', 'caderno')
+            ORDER BY nome_coluna, chave""",
+        "8. Presença, caderno, proficiência nula e alfabetizado (alunos)": f"""
+            SELECT presenca, preenchimento_caderno,
+                   proficiencia IS NULL AS proficiencia_nula,
+                   alfabetizado, COUNT(*) AS row_count
+            FROM `{source}.alunos`
+            GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4""",
+        "9. Os nulos de proficiência e peso coincidem?": f"""
+            SELECT COUNTIF(proficiencia IS NULL AND peso_aluno IS NULL) AS ambos_nulos,
+                   COUNTIF(proficiencia IS NULL AND peso_aluno IS NOT NULL) AS so_proficiencia_nula,
+                   COUNTIF(proficiencia IS NOT NULL AND peso_aluno IS NULL) AS so_peso_nulo
+            FROM `{source}.alunos`""",
+        "10. Prefixos de UF no id_municipio (alunos)": f"""
+            SELECT SUBSTR(id_municipio, 1, 2) AS prefixo_uf,
+                   COUNT(DISTINCT id_municipio) AS municipios, COUNT(*) AS row_count
+            FROM `{source}.alunos` GROUP BY prefixo_uf ORDER BY prefixo_uf""",
+        "11. Meta Brasil (tabela inteira)": f"""
+            SELECT * FROM `{source}.meta_alfabetizacao_brasil` ORDER BY ano, rede""",
+        "12. Meta UF: redes, anos e nulos": f"""
+            SELECT ano, rede, COUNT(*) AS row_count,
+                   COUNTIF(taxa_alfabetizacao IS NULL) AS null_taxa, {null_meta}
+            FROM `{source}.meta_alfabetizacao_uf` GROUP BY ano, rede ORDER BY ano, rede""",
+        "13. Meta município: redes, anos e nulos": f"""
+            SELECT ano, rede, COUNT(*) AS row_count,
+                   COUNTIF(taxa_alfabetizacao IS NULL) AS null_taxa, {null_meta}
+            FROM `{source}.meta_alfabetizacao_municipio` GROUP BY ano, rede ORDER BY ano, rede""",
+        "14. Tipos das colunas-chave em todas as tabelas": f"""
+            SELECT table_name, column_name, data_type
+            FROM `{source}.INFORMATION_SCHEMA.COLUMNS`
+            WHERE column_name IN ('id_municipio', 'sigla_uf', 'rede', 'serie', 'ano')
+            ORDER BY table_name, column_name""",
+    }
 
 def run_query(client, sql: str, location: str, max_bytes: int):
     """Dry run primeiro; depois executa dentro do limite. Devolve (bytes, linhas)."""
@@ -78,7 +120,7 @@ def main() -> None:
     client = bigquery.Client(project=s.project_id)
     source = f"{s.source_project}.{s.source_dataset}"
     results = {}
-    for title, sql in build_queries(source).items():
+    for title, sql in {**build_queries(source), **build_round2_queries(source)}.items():
         results[title] = run_query(client, sql, s.location, s.max_bytes_billed)
         print(f"OK: {title} ({results[title][0]:,} bytes)")
     when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
