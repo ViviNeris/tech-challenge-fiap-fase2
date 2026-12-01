@@ -50,3 +50,11 @@ flowchart LR
 | D12 | Versão da meta a usar | A meta de um mesmo ano muda entre as linhas | Pendente |
 | D13 | Bucket da Bronze em `us-central1` | Região do plano gratuito do GCS; carga de Parquet para dataset em `US` testada sem erro | Decidida |
 | D14 | Metas em formato longo (unpivot), meta vazia = "sem meta definida" | Comparar com a meta do mesmo ano e rede | Decidida |
+| D15 | Pub/Sub no lugar de Kafka | O edital pede um mecanismo de mensageria, mesmo que simulado; o projeto já roda no GCP e o Pub/Sub é gerenciado | Decidida |
+| D16 | Sem Spark: SQL no BigQuery e Python | As 7 tabelas somam cerca de 259 MiB (dry run); Spark serve quando os dados não cabem em uma máquina | Decidida |
+
+## Justificativas para o README
+
+**Pub/Sub no lugar de Kafka.** O edital pede um mecanismo de mensageria, mesmo que simulado. Usamos o Pub/Sub porque o projeto já roda no GCP e ele é gerenciado, sem servidores para administrar. Ele cumpre o mesmo papel do Kafka das aulas: entrega ao menos uma vez, por isso o consumidor é idempotente e usa o `event_id`. O volume simulado cabe no plano gratuito.
+
+**Sem Spark.** O Spark é indicado quando os dados não cabem em uma máquina. As sete tabelas de origem somam cerca de 259 MiB (medido por dry run), e o BigQuery já executa SQL de forma distribuída. Adicionar Spark traria custo e complexidade sem ganho. Se o volume crescer em ordens de grandeza, o desenho muda e o Spark entra.
