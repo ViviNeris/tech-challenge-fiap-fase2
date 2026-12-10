@@ -27,6 +27,14 @@ class Settings:
     max_bytes_billed: int
     source_project: str
     source_dataset: str
+    dataset_silver: str
+    dataset_gold: str
+    dataset_monitoring: str
+    runs_table: str
+
+    @property
+    def runs_table_id(self) -> str:
+        return f"{self.project_id}.{self.dataset_monitoring}.{self.runs_table}"
 
 
 def load_settings() -> Settings:
@@ -38,4 +46,8 @@ def load_settings() -> Settings:
         max_bytes_billed=int(os.getenv("MAX_BYTES_BILLED", "1000000000")),
         source_project=os.getenv("SOURCE_PROJECT", "basedosdados"),
         source_dataset=os.getenv("SOURCE_DATASET", "br_inep_avaliacao_alfabetizacao"),
+        dataset_silver=os.getenv("BQ_DATASET_SILVER", "silver"),
+        dataset_gold=os.getenv("BQ_DATASET_GOLD", "gold"),
+        dataset_monitoring=os.getenv("BQ_DATASET_MONITORING", "monitoramento"),
+        runs_table=os.getenv("RUNS_TABLE", "execucoes"),
     )

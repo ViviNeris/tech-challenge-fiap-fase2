@@ -18,7 +18,18 @@ class FakeClient:
 
 
 def _settings():
-    return Settings("proj", "US", None, 1_000_000, "fonte", "ds")
+    return Settings(
+        project_id="proj",
+        location="US",
+        bucket=None,
+        max_bytes_billed=1_000_000,
+        source_project="fonte",
+        source_dataset="ds",
+        dataset_silver="silver",
+        dataset_gold="gold",
+        dataset_monitoring="monitoramento",
+        runs_table="execucoes",
+    )
 
 
 def test_measure_table_separates_star_and_columns():
