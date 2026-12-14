@@ -1,26 +1,27 @@
 # Diagnóstico das tabelas de origem
 
-Gerado em 2026-11-30 18:00 UTC.
+Gerado em 2026-12-14 18:39 UTC.
 
 ## 1. Tamanho de id_municipio em alunos
 
-Bytes lidos: 34,811,991
+Bytes lidos: 54,811,467
 
 | length | row_count |
 |---|---|
-| 7 | 3867999 |
+| None | 628 |
+| 7 | 6090163 |
 
 ## 2. Tamanho de id_municipio em municipio
 
-Bytes lidos: 215,955
+Bytes lidos: 327,699
 
 | length | row_count |
 |---|---|
-| 7 | 23995 |
+| 7 | 36411 |
 
 ## 3. Anos, redes e séries em alunos
 
-Bytes lidos: 54,151,986
+Bytes lidos: 85,269,190
 
 | ano | rede | serie | row_count |
 |---|---|---|---|
@@ -29,14 +30,17 @@ Bytes lidos: 54,151,986
 | 2024 | 2 | 2 | 280258 |
 | 2024 | 3 | 2 | 1840277 |
 | 2024 | 4 | 2 | 25 |
+| 2025 | None | 2 | 628 |
+| 2025 | 2 | 2 | 276123 |
+| 2025 | 3 | 2 | 1946041 |
 
 ## 4. Nulos em alunos
 
-Bytes lidos: 76,882,570
+Bytes lidos: 121,683,118
 
 | total | null_proficiencia | null_peso_aluno | null_alfabetizado | null_rede |
 |---|---|---|---|---|
-| 3867999 | 513338 | 513338 | 0 | 0 |
+| 6090791 | 769525 | 769525 | 0 | 628 |
 
 ## 5. Dicionário (rede, serie, alfabetizado)
 
@@ -70,17 +74,14 @@ Bytes lidos: 1,174
 
 ## 6. Anos, redes e séries em uf
 
-Bytes lidos: 2,030
+Bytes lidos: 1,120
 
 | ano | rede | serie | row_count |
 |---|---|---|---|
-| 2023 | 2 | 2 | 22 |
-| 2023 | 3 | 2 | 24 |
-| 2023 | 5 | 2 | 24 |
-| 2024 | 0 | 2 | 1 |
-| 2024 | 2 | 2 | 24 |
-| 2024 | 3 | 2 | 25 |
-| 2024 | 5 | 2 | 25 |
+| 2025 | 0 | 2 | 1 |
+| 2025 | 2 | 2 | 26 |
+| 2025 | 3 | 2 | 26 |
+| 2025 | 5 | 2 | 27 |
 
 ## 7. Dicionário (presenca, preenchimento_caderno, caderno)
 
@@ -95,55 +96,57 @@ Bytes lidos: 1,174
 
 ## 8. Presença, caderno, proficiência nula e alfabetizado (alunos)
 
-Bytes lidos: 61,649,279
+Bytes lidos: 97,387,247
 
 | presenca | preenchimento_caderno | proficiencia_nula | alfabetizado | row_count |
 |---|---|---|---|---|
-| 0 | 0 | True | 0 | 512153 |
-| 1 | 0 | True | 0 | 1185 |
-| 1 | 1 | False | 0 | 1370115 |
-| 1 | 1 | False | 1 | 1984546 |
+| 0 | 0 | True | 0 | 765024 |
+| 1 | 0 | True | 0 | 4501 |
+| 1 | 1 | False | 0 | 2033682 |
+| 1 | 1 | False | 1 | 3287584 |
 
 ## 9. Os nulos de proficiência e peso coincidem?
 
-Bytes lidos: 53,674,576
+Bytes lidos: 85,140,256
 
 | ambos_nulos | so_proficiencia_nula | so_peso_nulo |
 |---|---|---|
-| 513338 | 0 | 0 |
+| 769525 | 0 | 0 |
 
 ## 10. Prefixos de UF no id_municipio (alunos)
 
-Bytes lidos: 34,811,991
+Bytes lidos: 54,811,467
 
 | prefixo_uf | municipios | row_count |
 |---|---|---|
-| 11 | 52 | 45507 |
-| 12 | 22 | 12655 |
-| 13 | 62 | 121663 |
-| 15 | 144 | 204949 |
-| 16 | 16 | 24929 |
-| 17 | 139 | 39817 |
-| 21 | 217 | 144242 |
-| 22 | 224 | 68207 |
-| 23 | 184 | 190190 |
-| 24 | 167 | 61147 |
-| 25 | 223 | 73333 |
-| 26 | 185 | 168630 |
-| 27 | 102 | 69171 |
-| 28 | 75 | 38058 |
-| 29 | 417 | 253300 |
-| 31 | 853 | 413557 |
-| 32 | 78 | 98020 |
-| 33 | 92 | 311198 |
-| 35 | 642 | 443777 |
-| 41 | 399 | 277446 |
-| 42 | 295 | 201171 |
-| 43 | 493 | 229410 |
-| 50 | 79 | 83526 |
-| 51 | 141 | 105491 |
-| 52 | 246 | 160907 |
-| 53 | 1 | 27698 |
+| None | 0 | 628 |
+| 11 | 52 | 71841 |
+| 12 | 22 | 25396 |
+| 13 | 62 | 179859 |
+| 14 | 15 | 11348 |
+| 15 | 144 | 308633 |
+| 16 | 16 | 37389 |
+| 17 | 139 | 60700 |
+| 21 | 217 | 218505 |
+| 22 | 224 | 102981 |
+| 23 | 184 | 284256 |
+| 24 | 167 | 91784 |
+| 25 | 223 | 111392 |
+| 26 | 185 | 254524 |
+| 27 | 102 | 104504 |
+| 28 | 75 | 59960 |
+| 29 | 417 | 390767 |
+| 31 | 853 | 631406 |
+| 32 | 78 | 146954 |
+| 33 | 92 | 464029 |
+| 35 | 645 | 899679 |
+| 41 | 399 | 419004 |
+| 42 | 295 | 297577 |
+| 43 | 493 | 338477 |
+| 50 | 79 | 124585 |
+| 51 | 142 | 156831 |
+| 52 | 246 | 242082 |
+| 53 | 1 | 55700 |
 
 ## 11. Meta Brasil (tabela inteira)
 

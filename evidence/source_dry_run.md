@@ -1,6 +1,6 @@
 # Dry run das tabelas de origem
 
-- Data (UTC): 2026-11-30 13:42:20
+- Data (UTC): 2026-12-14 18:38:37
 - Projeto de cobrança: tc-alfabetizacao-123456
 - Fonte: basedosdados.br_inep_avaliacao_alfabetizacao
 - Localização: US
@@ -10,71 +10,71 @@
 
 | Tabela | Bytes | MiB |
 |---|---:|---:|
-| alunos | 268545240 | 256.10 |
-| municipio | 1832061 | 1.75 |
-| uf | 10330 | 0.01 |
+| alunos | 423435976 | 403.82 |
+| municipio | 3210237 | 3.06 |
+| uf | 8480 | 0.01 |
 | meta_alfabetizacao_brasil | 270 | 0.00 |
 | meta_alfabetizacao_uf | 7374 | 0.01 |
 | meta_alfabetizacao_municipio | 1151232 | 1.10 |
 | dicionario | 1174 | 0.00 |
-| **Total** | **271547681** | **258.97** |
+| **Total** | **427814743** | **408.00** |
 
 ## Bytes por coluna: alunos
 
 | Coluna | Bytes | MiB |
 |---|---:|---:|
-| ano | 30943992 | 29.51 |
-| id_municipio | 34811991 | 33.20 |
-| id_escola | 38679990 | 36.89 |
-| id_aluno | 38679990 | 36.89 |
-| caderno | 13734716 | 13.10 |
-| serie | 11603997 | 11.07 |
-| rede | 11603997 | 11.07 |
-| presenca | 11603997 | 11.07 |
-| preenchimento_caderno | 11603997 | 11.07 |
-| alfabetizado | 11603997 | 11.07 |
-| proficiencia | 26837288 | 25.59 |
-| peso_aluno | 26837288 | 25.59 |
+| ano | 48726328 | 46.47 |
+| id_municipio | 54811467 | 52.27 |
+| id_escola | 60901630 | 58.08 |
+| id_aluno | 60907910 | 58.09 |
+| caderno | 21588404 | 20.59 |
+| serie | 18272373 | 17.43 |
+| rede | 18270489 | 17.42 |
+| presenca | 18272373 | 17.43 |
+| preenchimento_caderno | 18272373 | 17.43 |
+| alfabetizado | 18272373 | 17.43 |
+| proficiencia | 42570128 | 40.60 |
+| peso_aluno | 42570128 | 40.60 |
 
 ## Bytes por coluna: municipio
 
 | Coluna | Bytes | MiB |
 |---|---:|---:|
-| ano | 191960 | 0.18 |
-| id_municipio | 215955 | 0.21 |
-| serie | 71985 | 0.07 |
-| rede | 71985 | 0.07 |
-| taxa_alfabetizacao | 191960 | 0.18 |
-| media_portugues | 191960 | 0.18 |
-| proporcao_aluno_nivel_0 | 99584 | 0.09 |
-| proporcao_aluno_nivel_1 | 99584 | 0.09 |
-| proporcao_aluno_nivel_2 | 99584 | 0.09 |
-| proporcao_aluno_nivel_3 | 99584 | 0.09 |
-| proporcao_aluno_nivel_4 | 99584 | 0.09 |
-| proporcao_aluno_nivel_5 | 99584 | 0.09 |
-| proporcao_aluno_nivel_6 | 99584 | 0.09 |
-| proporcao_aluno_nivel_7 | 99584 | 0.09 |
-| proporcao_aluno_nivel_8 | 99584 | 0.09 |
+| ano | 291288 | 0.28 |
+| id_municipio | 327699 | 0.31 |
+| serie | 109233 | 0.10 |
+| rede | 109233 | 0.10 |
+| taxa_alfabetizacao | 291288 | 0.28 |
+| media_portugues | 291288 | 0.28 |
+| proporcao_aluno_nivel_0 | 198912 | 0.19 |
+| proporcao_aluno_nivel_1 | 198912 | 0.19 |
+| proporcao_aluno_nivel_2 | 198912 | 0.19 |
+| proporcao_aluno_nivel_3 | 198912 | 0.19 |
+| proporcao_aluno_nivel_4 | 198912 | 0.19 |
+| proporcao_aluno_nivel_5 | 198912 | 0.19 |
+| proporcao_aluno_nivel_6 | 198912 | 0.19 |
+| proporcao_aluno_nivel_7 | 198912 | 0.19 |
+| proporcao_aluno_nivel_8 | 198912 | 0.19 |
 
 ## Bytes por coluna: uf
 
 | Coluna | Bytes | MiB |
 |---|---:|---:|
-| ano | 1160 | 0.00 |
-| sigla_uf | 580 | 0.00 |
-| serie | 435 | 0.00 |
-| rede | 435 | 0.00 |
-| taxa_alfabetizacao | 1160 | 0.00 |
-| media_portugues | 1160 | 0.00 |
-| proporcao_aluno_nivel_0 | 600 | 0.00 |
-| proporcao_aluno_nivel_1 | 600 | 0.00 |
-| proporcao_aluno_nivel_2 | 600 | 0.00 |
-| proporcao_aluno_nivel_3 | 600 | 0.00 |
-| proporcao_aluno_nivel_4 | 600 | 0.00 |
-| proporcao_aluno_nivel_5 | 600 | 0.00 |
-| proporcao_aluno_nivel_6 | 600 | 0.00 |
-| proporcao_aluno_nivel_7 | 600 | 0.00 |
-| proporcao_aluno_nivel_8 | 600 | 0.00 |
+| ano | 640 | 0.00 |
+| sigla_uf | 320 | 0.00 |
+| serie | 240 | 0.00 |
+| rede | 240 | 0.00 |
+| taxa_alfabetizacao | 640 | 0.00 |
+| media_portugues | 640 | 0.00 |
+| proporcao_aluno_nivel_0 | 640 | 0.00 |
+| proporcao_aluno_nivel_1 | 640 | 0.00 |
+| proporcao_aluno_nivel_2 | 640 | 0.00 |
+| proporcao_aluno_nivel_3 | 640 | 0.00 |
+| proporcao_aluno_nivel_4 | 640 | 0.00 |
+| proporcao_aluno_nivel_5 | 640 | 0.00 |
+| proporcao_aluno_nivel_6 | 640 | 0.00 |
+| proporcao_aluno_nivel_7 | 640 | 0.00 |
+| proporcao_aluno_nivel_8 | 640 | 0.00 |
 
 ## Bytes por coluna: meta_alfabetizacao_brasil
 
