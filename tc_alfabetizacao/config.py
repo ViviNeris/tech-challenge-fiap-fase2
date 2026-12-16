@@ -31,6 +31,8 @@ class Settings:
     dataset_gold: str
     dataset_monitoring: str
     runs_table: str
+    pubsub_topic: str = "eventos-uf"
+    pubsub_subscription: str = "eventos-uf-consumidor"
 
     @property
     def runs_table_id(self) -> str:
@@ -50,4 +52,6 @@ def load_settings() -> Settings:
         dataset_gold=os.getenv("BQ_DATASET_GOLD", "gold"),
         dataset_monitoring=os.getenv("BQ_DATASET_MONITORING", "monitoramento"),
         runs_table=os.getenv("RUNS_TABLE", "execucoes"),
+        pubsub_topic=os.getenv("PUBSUB_TOPIC", "eventos-uf"),
+        pubsub_subscription=os.getenv("PUBSUB_SUBSCRIPTION", "eventos-uf-consumidor"),
     )

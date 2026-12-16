@@ -28,3 +28,10 @@ def test_runs_table_id_uses_defaults(monkeypatch):
     for name in ("BQ_DATASET_MONITORING", "RUNS_TABLE"):
         monkeypatch.delenv(name, raising=False)
     assert config.load_settings().runs_table_id == "meu-projeto.monitoramento.execucoes"
+
+
+def test_pubsub_names_use_defaults(no_dotenv, monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "projeto-teste")
+    settings = config.load_settings()
+    assert settings.pubsub_topic == "eventos-uf"
+    assert settings.pubsub_subscription == "eventos-uf-consumidor"
