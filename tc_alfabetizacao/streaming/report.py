@@ -111,9 +111,10 @@ def format_report(run_id, diary_row, accepted_rows, rejected_rows, table_id) -> 
         "",
         "## Como ler",
         "",
-        "A latência medida inclui a espera de até 5 s do consumidor para confirmar que a fila esvaziou.",
+        "A latência total inclui o tempo entre a publicação e o início do consumidor (o consumo é em lotes, disparado manualmente), a preparação do consumidor (ler UFs válidas e event_id conhecidos no GCS) e a espera de até 5 s para confirmar que a fila esvaziou.",
+        "Todos os eventos de um lote recebem o mesmo `ingested_at`; por isso mínimo, média e máximo ficam quase iguais.",
         "O consumo ocorre em lotes (batch de mensagens), não de forma contínua.",
-                "O Pub/Sub entrega ao menos uma vez; a idempotência por `event_id` evita gravar o mesmo evento novamente.",
+        "O Pub/Sub entrega ao menos uma vez; a idempotência por `event_id` evita gravar o mesmo evento novamente.",
         "Quando uma execução repete eventos já conhecidos, eles contam como duplicadas e não são gravados de novo na Bronze.",
         
    ]
