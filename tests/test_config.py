@@ -44,3 +44,11 @@ def test_quality_table_id_uses_default(monkeypatch):
     settings = config.load_settings()
     assert settings.quality_table == "qualidade"
     assert settings.quality_table_id == "meu-projeto.monitoramento.qualidade"
+
+
+def test_staging_table_id_uses_default(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
+    monkeypatch.delenv("DATASET_STAGING", raising=False)
+    settings = config.load_settings()
+    assert settings.dataset_staging == "staging"
+    assert settings.staging_table_id("alunos") == "meu-projeto.staging.alunos"
