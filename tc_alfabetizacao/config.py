@@ -35,6 +35,8 @@ class Settings:
     pubsub_subscription: str = "eventos-uf-consumidor"
     quality_table: str = "qualidade"
     dataset_staging: str = "staging"
+    directory_dataset: str = "br_bd_diretorios_brasil"
+    directory_table: str = "municipio"
 
     @property
     def runs_table_id(self) -> str:
@@ -46,6 +48,10 @@ class Settings:
 
     def staging_table_id(self, table: str) -> str:
         return f"{self.project_id}.{self.dataset_staging}.{table}"
+
+    @property
+    def directory_source_id(self) -> str:
+        return f"{self.source_project}.{self.directory_dataset}.{self.directory_table}"
 
 
 def load_settings() -> Settings:
@@ -65,4 +71,6 @@ def load_settings() -> Settings:
         pubsub_subscription=os.getenv("PUBSUB_SUBSCRIPTION", "eventos-uf-consumidor"),
         quality_table=os.getenv("QUALITY_TABLE", "qualidade"),
         dataset_staging=os.getenv("DATASET_STAGING", "staging"),
+        directory_dataset=os.getenv("DIRECTORY_DATASET", "br_bd_diretorios_brasil"),
+        directory_table=os.getenv("DIRECTORY_TABLE", "municipio"),
     )

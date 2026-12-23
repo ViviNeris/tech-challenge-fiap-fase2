@@ -17,10 +17,13 @@ def _cell(value) -> str:
     return "" if value is None else str(value).replace("|", "\\|").replace("\n", " ")
 
 
-def format_report(run_id: str, rows: list[dict], copies: dict[str, str]) -> str:
+def format_report(
+    run_id: str, rows: list[dict], copies: dict[str, str],
+    title: str = "qualidade do Bronze",
+) -> str:
     counts = Counter((row["severidade"], row["status"]) for row in rows)
     lines = [
-        f"# Evidência: qualidade do Bronze `{run_id}`",
+        f"# Evidência: {title} `{run_id}`",
         "",
         f"Run ID: `{run_id}`",
         "",
