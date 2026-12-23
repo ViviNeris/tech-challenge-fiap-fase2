@@ -60,3 +60,12 @@ def test_directory_source_id_uses_defaults(monkeypatch):
     monkeypatch.delenv("DIRECTORY_TABLE", raising=False)
     settings = config.load_settings()
     assert settings.directory_source_id == "basedosdados.br_bd_diretorios_brasil.municipio"
+
+
+def test_silver_and_candidate_table_ids(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
+    monkeypatch.setenv("BQ_DATASET_SILVER", "silver_test")
+    monkeypatch.setenv("DATASET_STAGING", "staging_test")
+    settings = config.load_settings()
+    assert settings.silver_table_id("alunos") == "meu-projeto.silver_test.alunos"
+    assert settings.candidate_table_id("alunos") == "meu-projeto.staging_test.silver_alunos"

@@ -49,6 +49,12 @@ class Settings:
     def staging_table_id(self, table: str) -> str:
         return f"{self.project_id}.{self.dataset_staging}.{table}"
 
+    def silver_table_id(self, table: str) -> str:
+        return f"{self.project_id}.{self.dataset_silver}.{table}"
+
+    def candidate_table_id(self, table: str) -> str:
+        return self.staging_table_id(f"silver_{table}")
+
     @property
     def directory_source_id(self) -> str:
         return f"{self.source_project}.{self.directory_dataset}.{self.directory_table}"
