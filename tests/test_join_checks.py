@@ -26,10 +26,10 @@ def grouped_rules():
 
 def test_rule_counts_and_unique_names():
     rules, types, values, mapping, directory = grouped_rules()
-    assert len(rules) == 42
-    assert len({rule.name for rule in rules}) == 42
+    assert len(rules) == 44
+    assert len({rule.name for rule in rules}) == 44
     assert all(isinstance(rule, Rule) for rule in rules)
-    assert (len(types), len(values), len(mapping), len(directory)) == (18, 14, 7, 3)
+    assert (len(types), len(values), len(mapping), len(directory)) == (18, 14, 9, 3)
     assert Counter(rule.table for rule in types) == {
         "alunos": 10,
         "meta_alfabetizacao_uf": 3,
@@ -69,6 +69,12 @@ def test_value_rules_use_left_join_and_are_informative():
         year_rule = next(rule for rule in values if rule.name.startswith(f"{table}__valores_ano_"))
         assert "07/12/2026" in year_rule.description
         assert "2023 a 2025" in year_rule.description
+    rede_rule = next(
+        rule for rule in values
+        if rule.name == "alunos__valores_rede_sem_correspondencia_em_municipio"
+    )
+    assert "rede '4' (Privada, 25 linhas em 2024)" in rede_rule.description
+    assert "0, 2, 3 e 5" in rede_rule.description
 
 
 def test_mapping_rules_and_proofs():
@@ -81,23 +87,36 @@ def test_mapping_rules_and_proofs():
             assert rule.severity == "informativa"
             assert rule.operator == ">="
             assert rule.limit in (27, 1)
+        elif name.endswith("__prova_rede_fora_da_tolerancia"):
+            assert rule.severity == "informativa"
+            assert rule.operator == "<="
+            assert rule.limit == 0
         else:
             assert rule.severity == "bloqueante"
-    for table, target in (
-        ("meta_alfabetizacao_uf", "uf"),
-        ("meta_alfabetizacao_municipio", "municipio"),
+    for table, target, tolerance, limit, description, known_difference in (
+        ("meta_alfabetizacao_uf", "uf", 0.5, 0.95, "rede 5 de uf", "SC"),
+        ("meta_alfabetizacao_municipio", "municipio", 0.1, 0.99,
+         "rede 3 de municipio", "3 municípios em 2023"),
     ):
-        proof = rules[f"{table}__prova_rede_igual_{target}"]
-        assert proof.limit == 0.1
-        assert "MAX(ABS(" in proof.sql
-        assert "CASE m.`rede`" in proof.sql
-        assert "IS NOT NULL" in proof.sql
-    assert "rede 5 de uf" in rules[
-        "meta_alfabetizacao_uf__prova_rede_igual_uf"
-    ].description
-    assert "rede 3 de municipio" in rules[
-        "meta_alfabetizacao_municipio__prova_rede_igual_municipio"
-    ].description
+        proportion = rules[f"{table}__prova_rede_proporcao_na_tolerancia"]
+        outside = rules[f"{table}__prova_rede_fora_da_tolerancia"]
+        compared = rules[f"{table}__prova_rede_linhas_comparadas"]
+        assert proportion.severity == "bloqueante"
+        assert proportion.operator == ">="
+        assert proportion.limit == limit
+        assert f"SAFE_DIVIDE(COUNTIF(ABS(" in proportion.sql
+        assert f"<= {tolerance}), COUNT(*))" in proportion.sql
+        assert "CASE m.`rede`" in proportion.sql
+        assert "IS NOT NULL" in proportion.sql
+        assert description in proportion.description
+        assert outside.severity == "informativa"
+        assert outside.operator == "<="
+        assert outside.limit == 0
+        assert f"> {tolerance})" in outside.sql
+        assert known_difference in outside.description
+        assert proportion.sql.split(" AS valor ", 1)[1] == outside.sql.split(" AS valor ", 1)[1]
+        assert proportion.sql.split(" AS valor ", 1)[1] == compared.sql.split(" AS valor ", 1)[1]
+        assert f"{table}__prova_rede_igual_{target}" not in rules
 
 
 def test_directory_rules_reuse_bronze_checks():

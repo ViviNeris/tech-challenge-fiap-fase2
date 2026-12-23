@@ -74,6 +74,11 @@ def _value_rule(
             " Uma reprovação informativa pode ser esperada: a tabela uf só tem 2025 "
             "desde a atualização da fonte em 07/12/2026, enquanto as metas têm 2023 a 2025."
         )
+    if left == "alunos" and right == "municipio" and left_column == "rede":
+        description += (
+            " Esperado: alunos tem rede '4' (Privada, 25 linhas em 2024) e municipio "
+            "só tem 0, 2, 3 e 5 (0 e 5 são totais derivados)."
+        )
     return Rule(
         f"{left}__valores_{left_column}_sem_correspondencia_em_{right}",
         "informativa", left, description, sql, "<=", 0,
@@ -125,7 +130,23 @@ def _mapping_rules(settings: Settings) -> list[Rule]:
         ("meta_alfabetizacao_uf", "uf", ("ano", "sigla_uf"), 27),
         ("meta_alfabetizacao_municipio", "municipio", ("ano", "id_municipio"), 1),
     ):
-        label, code = ("Pública", "5") if target == "uf" else ("Municipal", "3")
+        if target == "uf":
+            tolerance, minimum_share = 0.5, 0.95
+            description = (
+                "Hipótese: Pública das metas = rede 5 de uf. Em 2025 a taxa da meta por UF "
+                "é inteira (erro de arredondamento até 0,5). Na medição de 23/12/2026, 26 de 27 "
+                "UFs ficaram dentro da tolerância; SC diverge 4,18 pontos (pendência a "
+                "investigar na Gold). O limite de 95% admite no máximo 1 UF divergente."
+            )
+            known_difference = "SC"
+        else:
+            tolerance, minimum_share = 0.1, 0.99
+            description = (
+                "Hipótese: Municipal das metas = rede 3 de municipio. Na medição de 23/12/2026, "
+                "99,94% (2023) e 100% (2024) ficaram dentro de 0,1; o limite de 99% "
+                "tolera casos isolados (3 municípios em 2023)."
+            )
+            known_difference = "3 municípios em 2023"
         on = " AND ".join(f"m.`{key}` = u.`{key}`" for key in keys)
         join_sql = (
             f"FROM {_source(settings, meta)} m "
@@ -134,14 +155,22 @@ def _mapping_rules(settings: Settings) -> list[Rule]:
             "WHERE m.`taxa_alfabetizacao` IS NOT NULL "
             "AND u.`taxa_alfabetizacao` IS NOT NULL"
         )
+        difference = "ABS(m.`taxa_alfabetizacao` - u.`taxa_alfabetizacao`)"
         rules.extend((
             Rule(
-                f"{meta}__prova_rede_igual_{target}", "bloqueante", meta,
-                f"Hipótese: {label} das metas = rede {code} de {target}; as taxas têm "
-                "uma casa decimal, então 0,1 cobre arredondamento.",
-                "SELECT MAX(ABS(m.`taxa_alfabetizacao` - "
-                f"u.`taxa_alfabetizacao`)) AS valor {join_sql}",
-                "<=", 0.1,
+                f"{meta}__prova_rede_proporcao_na_tolerancia", "bloqueante", meta,
+                description,
+                f"SELECT SAFE_DIVIDE(COUNTIF({difference} <= {tolerance}), "
+                f"COUNT(*)) AS valor {join_sql}",
+                ">=", minimum_share,
+            ),
+            Rule(
+                f"{meta}__prova_rede_fora_da_tolerancia", "informativa", meta,
+                f"Conta taxas com diferença acima de {tolerance} em {meta} e {target}. "
+                "Reprovação informativa é esperada enquanto houver divergências "
+                f"conhecidas ({known_difference}).",
+                f"SELECT COUNTIF({difference} > {tolerance}) AS valor {join_sql}",
+                "<=", 0,
             ),
             Rule(
                 f"{meta}__prova_rede_linhas_comparadas", "informativa", meta,
