@@ -33,10 +33,15 @@ class Settings:
     runs_table: str
     pubsub_topic: str = "eventos-uf"
     pubsub_subscription: str = "eventos-uf-consumidor"
+    quality_table: str = "qualidade"
 
     @property
     def runs_table_id(self) -> str:
         return f"{self.project_id}.{self.dataset_monitoring}.{self.runs_table}"
+
+    @property
+    def quality_table_id(self) -> str:
+        return f"{self.project_id}.{self.dataset_monitoring}.{self.quality_table}"
 
 
 def load_settings() -> Settings:
@@ -54,4 +59,5 @@ def load_settings() -> Settings:
         runs_table=os.getenv("RUNS_TABLE", "execucoes"),
         pubsub_topic=os.getenv("PUBSUB_TOPIC", "eventos-uf"),
         pubsub_subscription=os.getenv("PUBSUB_SUBSCRIPTION", "eventos-uf-consumidor"),
+        quality_table=os.getenv("QUALITY_TABLE", "qualidade"),
     )

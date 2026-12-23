@@ -35,3 +35,12 @@ def test_pubsub_names_use_defaults(no_dotenv, monkeypatch):
     settings = config.load_settings()
     assert settings.pubsub_topic == "eventos-uf"
     assert settings.pubsub_subscription == "eventos-uf-consumidor"
+
+
+def test_quality_table_id_uses_default(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
+    monkeypatch.delenv("BQ_DATASET_MONITORING", raising=False)
+    monkeypatch.delenv("QUALITY_TABLE", raising=False)
+    settings = config.load_settings()
+    assert settings.quality_table == "qualidade"
+    assert settings.quality_table_id == "meu-projeto.monitoramento.qualidade"
