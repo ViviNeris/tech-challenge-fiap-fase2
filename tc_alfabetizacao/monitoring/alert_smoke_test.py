@@ -22,6 +22,7 @@ def main() -> None:
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     report = (
         "# Evidência: teste de alerta\n\n"
+        f"canal: Pub/Sub (tópico {settings.alert_topic})\n\n"
         f"Data/hora UTC: {timestamp}\n\n"
         "## Texto enviado\n\n"
         f"{content}\n\n"

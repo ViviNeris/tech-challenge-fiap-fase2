@@ -71,13 +71,17 @@ def test_silver_and_candidate_table_ids(monkeypatch):
     assert settings.candidate_table_id("alunos") == "meu-projeto.staging_test.silver_alunos"
 
 
-def test_alert_webhook_defaults_to_none_and_is_hidden_from_repr(monkeypatch):
+def test_alert_topic_uses_default_and_topic_path(monkeypatch):
     monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
-    monkeypatch.delenv("ALERT_WEBHOOK_URL", raising=False)
-    assert config.load_settings().alert_webhook_url is None
-
-    webhook_url = "https://discord.com/api/webhooks/segredo"
-    monkeypatch.setenv("ALERT_WEBHOOK_URL", webhook_url)
+    monkeypatch.delenv("ALERT_PUBSUB_TOPIC", raising=False)
     settings = config.load_settings()
-    assert settings.alert_webhook_url == webhook_url
-    assert webhook_url not in repr(settings)
+    assert settings.alert_topic == "alertas-pipeline"
+    assert settings.alert_topic_path == "projects/meu-projeto/topics/alertas-pipeline"
+
+
+def test_alert_topic_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
+    monkeypatch.setenv("ALERT_PUBSUB_TOPIC", "alertas-teste")
+    settings = config.load_settings()
+    assert settings.alert_topic == "alertas-teste"
+    assert settings.alert_topic_path == "projects/meu-projeto/topics/alertas-teste"

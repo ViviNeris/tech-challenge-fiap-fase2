@@ -1,95 +1,74 @@
-import json
 from types import SimpleNamespace
-from urllib.error import HTTPError
+
+import pytest
+from google.api_core.exceptions import GoogleAPICallError
+from google.auth.exceptions import GoogleAuthError
 
 from tc_alfabetizacao.monitoring import alert
 
 
 def test_build_message_truncates_and_omits_urls():
-    webhook_url = "https://discord.com/api/webhooks/123/segredo"
+    sensitive_url = "https://example.invalid/token/segredo"
     content = alert.build_message(
         "Falha no pipeline da Silver", "run-1",
-        [f"Webhook: {webhook_url}", "x" * 2000],
+        [f"URL: {sensitive_url}", "x" * 2000],
     )
     assert len(content) == 1800
     assert content.endswith("…")
-    assert webhook_url not in content
+    assert sensitive_url not in content
     assert "[URL omitida]" in content
     assert "Run ID: run-1" in content
     assert "Data/hora UTC:" in content
 
 
-def test_send_alert_without_url_does_not_touch_network(monkeypatch, capsys):
-    monkeypatch.setattr(
-        alert.request, "urlopen", lambda *args, **kwargs: 1 / 0,
-    )
-    assert alert.send_alert(SimpleNamespace(alert_webhook_url=None), "teste") is False
-    assert "ALERT_WEBHOOK_URL ausente" in capsys.readouterr().out
-
-
-def test_send_alert_rejects_non_https_url(monkeypatch, capsys):
-    webhook_url = "http://discord.com/api/webhooks/segredo"
-    monkeypatch.setattr(
-        alert.request, "urlopen", lambda *args, **kwargs: 1 / 0,
-    )
-    assert alert.send_alert(SimpleNamespace(alert_webhook_url=webhook_url), "teste") is False
-    output = capsys.readouterr().out
-    assert "HTTPS" in output
-    assert webhook_url not in output
-
-
-def test_send_alert_posts_json_with_user_agent_and_timeout(monkeypatch):
+def test_send_alert_publishes_utf8_content_with_attributes(monkeypatch):
     calls = []
 
-    class FakeResponse:
-        status = 204
+    class FakeFuture:
+        def result(self, timeout):
+            calls.append(("result", timeout))
+            return "message-id"
 
-        def __enter__(self):
-            return self
+    class FakePublisher:
+        def publish(self, topic_path, data, **attributes):
+            calls.append(("publish", topic_path, data, attributes))
+            return FakeFuture()
 
-        def __exit__(self, exc_type, exc, traceback):
-            return False
-
-    def urlopen(request, timeout):
-        calls.append((request, timeout))
-        return FakeResponse()
-
-    monkeypatch.setattr(alert.request, "urlopen", urlopen)
-    settings = SimpleNamespace(alert_webhook_url="https://discord.com/api/webhooks/segredo")
-    assert alert.send_alert(settings, "teste") is True
-    request, timeout = calls[0]
-    assert request.get_method() == "POST"
-    assert json.loads(request.data) == {"content": "teste"}
-    assert request.get_header("User-agent") == "tc-alfabetizacao-alert/1.0"
-    assert request.get_header("Content-type") == "application/json"
-    assert timeout == 10
+    monkeypatch.setattr(alert.pubsub_v1, "PublisherClient", FakePublisher)
+    settings = SimpleNamespace(alert_topic_path="projects/projeto-teste/topics/alertas-pipeline")
+    assert alert.send_alert(settings, "falha: município") is True
+    assert calls == [
+        ("publish", settings.alert_topic_path, "falha: município".encode("utf-8"),
+         {"tipo": "falha_pipeline"}),
+        ("result", 10),
+    ]
 
 
-def test_send_alert_http_error_hides_webhook_url(monkeypatch, capsys):
-    webhook_url = "https://discord.com/api/webhooks/segredo"
+@pytest.mark.parametrize(
+    ("failure", "error_name"),
+    [
+        (GoogleAPICallError("projects/projeto-secreto"), "GoogleAPICallError"),
+        (GoogleAuthError("projects/projeto-secreto"), "GoogleAuthError"),
+        (TimeoutError("projects/projeto-secreto"), "TimeoutError"),
+    ],
+)
+def test_send_alert_failure_does_not_raise_or_expose_project(
+    monkeypatch, capsys, failure, error_name,
+):
+    class FakeFuture:
+        def result(self, timeout):
+            raise failure
 
-    def urlopen(*args, **kwargs):
-        raise HTTPError(webhook_url, 429, "rate limit", None, None)
+    class FakePublisher:
+        def publish(self, topic_path, data, **attributes):
+            return FakeFuture()
 
-    monkeypatch.setattr(alert.request, "urlopen", urlopen)
-    assert alert.send_alert(SimpleNamespace(alert_webhook_url=webhook_url), "teste") is False
+    monkeypatch.setattr(alert.pubsub_v1, "PublisherClient", FakePublisher)
+    settings = SimpleNamespace(alert_topic_path="projects/projeto-secreto/topics/alertas-pipeline")
+    assert alert.send_alert(settings, "falha") is False
     output = capsys.readouterr().out
-    assert "HTTPError" in output
-    assert "429" in output
-    assert webhook_url not in output
-
-
-def test_send_alert_timeout_hides_webhook_url(monkeypatch, capsys):
-    webhook_url = "https://discord.com/api/webhooks/segredo"
-
-    def urlopen(*args, **kwargs):
-        raise TimeoutError(webhook_url)
-
-    monkeypatch.setattr(alert.request, "urlopen", urlopen)
-    assert alert.send_alert(SimpleNamespace(alert_webhook_url=webhook_url), "teste") is False
-    output = capsys.readouterr().out
-    assert "TimeoutError" in output
-    assert webhook_url not in output
+    assert output == f"Alerta não enviado: {error_name}.\n"
+    assert "projeto-secreto" not in output
 
 
 def test_alert_details_lists_stages_and_limits_failed_rules():

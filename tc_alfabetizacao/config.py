@@ -1,6 +1,6 @@
 """Configuração central: tudo vem do ambiente (.env). Nenhum ID fixo no código."""
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -37,7 +37,7 @@ class Settings:
     dataset_staging: str = "staging"
     directory_dataset: str = "br_bd_diretorios_brasil"
     directory_table: str = "municipio"
-    alert_webhook_url: Optional[str] = field(default=None, repr=False)
+    alert_topic: str = "alertas-pipeline"
 
     @property
     def runs_table_id(self) -> str:
@@ -60,6 +60,10 @@ class Settings:
     def directory_source_id(self) -> str:
         return f"{self.source_project}.{self.directory_dataset}.{self.directory_table}"
 
+    @property
+    def alert_topic_path(self) -> str:
+        return f"projects/{self.project_id}/topics/{self.alert_topic}"
+
 
 def load_settings() -> Settings:
     load_dotenv()
@@ -80,5 +84,5 @@ def load_settings() -> Settings:
         dataset_staging=os.getenv("DATASET_STAGING", "staging"),
         directory_dataset=os.getenv("DIRECTORY_DATASET", "br_bd_diretorios_brasil"),
         directory_table=os.getenv("DIRECTORY_TABLE", "municipio"),
-        alert_webhook_url=os.getenv("ALERT_WEBHOOK_URL") or None,
+        alert_topic=os.getenv("ALERT_PUBSUB_TOPIC", "alertas-pipeline"),
     )

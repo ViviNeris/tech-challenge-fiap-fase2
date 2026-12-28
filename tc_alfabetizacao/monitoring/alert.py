@@ -1,9 +1,11 @@
-"""Monta e envia alertas de falha sem expor o webhook."""
+"""Monta e publica alertas de falha no Pub/Sub."""
 
-import json
 import re
 from datetime import datetime, timezone
-from urllib import error, request
+
+from google.api_core.exceptions import GoogleAPICallError
+from google.auth.exceptions import GoogleAuthError
+from google.cloud import pubsub_v1
 
 from tc_alfabetizacao.config import Settings
 
@@ -24,36 +26,16 @@ def build_message(title: str, run_id: str, details: list[str]) -> str:
 
 
 def send_alert(settings: Settings, content: str) -> bool:
-    url = settings.alert_webhook_url
-    if not url:
-        print("Alerta não configurado (ALERT_WEBHOOK_URL ausente).")
-        return False
-    if not url.startswith("https://"):
-        print("Alerta não enviado: webhook deve usar HTTPS.")
-        return False
-
-    payload = json.dumps({"content": content}).encode("utf-8")
-    alert_request = request.Request(
-        url,
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "tc-alfabetizacao-alert/1.0",
-        },
-        method="POST",
-    )
     try:
-        with request.urlopen(alert_request, timeout=10) as response:
-            status = response.status
-    except (error.URLError, TimeoutError) as exc:
-        code = getattr(exc, "code", None)
-        suffix = f" (HTTP {code})" if code is not None else ""
-        print(f"Alerta não enviado: {type(exc).__name__}{suffix}.")
+        publisher = pubsub_v1.PublisherClient()
+        future = publisher.publish(
+            settings.alert_topic_path, content.encode("utf-8"), tipo="falha_pipeline",
+        )
+        future.result(timeout=10)
+    except (GoogleAPICallError, GoogleAuthError, TimeoutError) as exc:
+        print(f"Alerta não enviado: {type(exc).__name__}.")
         return False
-    if 200 <= status < 300:
-        return True
-    print(f"Alerta não enviado: HTTP {status}.")
-    return False
+    return True
 
 
 def alert_details(results: dict[str, str], rows: list[dict]) -> list[str]:
