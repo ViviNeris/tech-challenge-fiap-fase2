@@ -20,6 +20,7 @@ def _cell(value) -> str:
 def format_report(
     run_id: str, rows: list[dict], copies: dict[str, str],
     title: str = "qualidade do Bronze",
+    stages: list[tuple[str, str]] | None = None,
 ) -> str:
     counts = Counter((row["severidade"], row["status"]) for row in rows)
     lines = [
@@ -27,11 +28,18 @@ def format_report(
         "",
         f"Run ID: `{run_id}`",
         "",
-        "## Resultados",
-        "",
+    ]
+    if stages is not None:
+        lines.extend((
+            "## Etapas do pipeline", "", "| etapa | resultado |", "|---|---|",
+        ))
+        lines.extend(f"| {_cell(stage)} | {_cell(result)} |" for stage, result in stages)
+        lines.append("")
+    lines.extend((
+        "## Resultados", "",
         "| regra | severidade | tabela | valor | operador | limite | status | erro |",
         "|---|---|---|---:|:---:|---:|---|---|",
-    ]
+    ))
     for row in rows:
         lines.append("| " + " | ".join(
             _cell(row[column]) for column in (
@@ -55,7 +63,7 @@ def format_report(
         "",
         "## Cópias usadas",
         "",
-        "| tabela | descrição no staging |",
+        "| tabela | descrição no staging |" if stages is None else "| tabela | descrição |",
         "|---|---|",
     ]
     for table, description in copies.items():

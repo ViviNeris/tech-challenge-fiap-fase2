@@ -77,6 +77,19 @@ def _unknown_rule(
     )
 
 
+def _directory_match_rule(
+    settings: Settings, entity: str, limit: float, description: str,
+) -> Rule:
+    candidate = f"silver_{entity}"
+    return Rule(
+        f"{candidate}__taxa_correspondencia_diretorio", "bloqueante", candidate,
+        description,
+        "SELECT SAFE_DIVIDE(COUNTIF(sigla_uf IS NOT NULL), COUNT(*)) AS valor "
+        f"FROM {_source(settings, candidate)}",
+        ">=", limit,
+    )
+
+
 def build_rules(settings: Settings) -> list[Rule]:
     rules = []
     for entity, source, multiplier in SOURCES:
@@ -97,6 +110,22 @@ def build_rules(settings: Settings) -> list[Rule]:
         rules.append(_null_rule(settings, entity, source, column))
 
     rules.extend((
+        _directory_match_rule(
+            settings, "alunos", 0.999,
+            "Em 23/12/2026 a taxa medida foi 99,990%; a diferença são as 628 linhas "
+            "sem id_municipio (rede e município nulos em 2025). O limite de 99,9% "
+            "usa a mesma tolerância de 0,1% das regras de nulos.",
+        ),
+        _directory_match_rule(
+            settings, "indicador_municipio", 1.0,
+            "Todos os id_municipio existem no diretório (medição de 23/12/2026: "
+            "100%); o conjunto de códigos é fechado, então qualquer perda bloqueia.",
+        ),
+        _directory_match_rule(
+            settings, "metas_municipio", 1.0,
+            "Todos os id_municipio existem no diretório (medição de 23/12/2026: "
+            "100%); o conjunto de códigos é fechado, então qualquer perda bloqueia.",
+        ),
         _unknown_rule(
             settings, "alunos", "desconhecido_rede",
             "`rede_nome` = 'Desconhecido'", 0.001,

@@ -1,4 +1,4 @@
-"""Constrói e valida candidatas da Silver sem escrever no dataset Silver."""
+"""Valida Bronze e joins, constrói candidatas e promove a Silver."""
 
 import re
 import sys
@@ -7,11 +7,13 @@ from pathlib import Path
 
 from google.cloud import bigquery
 
+from tc_alfabetizacao.bronze.load import TABLES, check_counts
 from tc_alfabetizacao.config import Settings, load_settings
 from tc_alfabetizacao.monitoring.run_log import new_run_id, track
+from tc_alfabetizacao.quality import bronze_rules, join_checks, silver_rules
 from tc_alfabetizacao.quality.engine import QualityGateError, run_quality_gate
 from tc_alfabetizacao.quality.run_bronze_checks import format_report
-from tc_alfabetizacao.quality.silver_rules import build_rules
+from tc_alfabetizacao.silver.promote import ensure_silver_dataset, promote_table
 from tc_alfabetizacao.silver.transform import build_sql
 
 ENTITIES = (
@@ -47,10 +49,8 @@ def estimate_bytes(bq_client, sql: str, settings: Settings | None = None) -> int
     return estimated
 
 
-def main() -> None:
-    settings = load_settings()
-    client = bigquery.Client(project=settings.project_id, location=settings.location)
-    run_id = new_run_id()
+def build_candidates(client, settings: Settings, run_id: str) -> dict[str, str]:
+    copies = {}
     for entity, source in ENTITIES:
         bronze_run_id = bronze_run_id_of(client, settings, source)
         sql = build_sql(settings, entity, bronze_run_id)
@@ -73,32 +73,103 @@ def main() -> None:
                 f"Candidata Silver de {source} (Bronze run_id={bronze_run_id}) em {today}"
             )
             client.update_table(candidate, ["description"])
+            copies[f"silver_{entity}"] = candidate.description
+    return copies
 
-    failed = False
+
+def run_gate(client, settings: Settings, run_id: str, etapa: str, rules) -> bool:
     try:
         with track(
             client, settings.runs_table_id, run_id,
-            etapa="quality_silver", tabela="staging",
+            etapa=etapa, tabela="staging",
         ):
-            run_quality_gate(client, settings, run_id, build_rules(settings))
+            run_quality_gate(client, settings, run_id, rules)
     except QualityGateError:
-        failed = True
+        return False
+    return True
 
-    rows = [
-        dict(row) for row in client.list_rows(settings.quality_table_id)
-        if row["run_id"] == run_id
-    ]
-    copies = {
-        f"silver_{entity}": client.get_table(settings.candidate_table_id(entity)).description
-        for entity, _ in ENTITIES
-    }
-    report = format_report(
-        run_id, rows, copies, title="qualidade das candidatas da Silver"
+
+def pipeline_stages(results: dict[str, str]) -> list[tuple[str, str]]:
+    stages = (
+        "portão do Bronze", "portão dos joins", "construção das candidatas",
+        "portão da Silver", "promoção para a silver",
     )
-    output = Path("evidence") / f"silver_candidates_{run_id}.md"
-    output.parent.mkdir(exist_ok=True)
-    output.write_text(report, encoding="utf-8")
-    print(output)
+    return [(stage, results.get(stage, "não executada")) for stage in stages]
+
+
+def main() -> None:
+    settings = load_settings()
+    client = bigquery.Client(project=settings.project_id, location=settings.location)
+    run_id = new_run_id()
+    results: dict[str, str] = {}
+    copies = {
+        table: client.get_table(settings.staging_table_id(table)).description
+        for table in (*TABLES, "diretorio_municipio")
+    }
+    failed = False
+    current_stage = None
+    completed = False
+    try:
+        current_stage = "portão do Bronze"
+        approved = run_gate(
+            client, settings, run_id, "quality_bronze", bronze_rules.build_rules(settings),
+        )
+        results["portão do Bronze"] = "aprovada" if approved else "reprovada"
+        if approved:
+            current_stage = "portão dos joins"
+            approved = run_gate(
+                client, settings, run_id, "quality_joins", join_checks.build_rules(settings),
+            )
+            results["portão dos joins"] = "aprovada" if approved else "reprovada"
+        if approved:
+            current_stage = "construção das candidatas"
+            copies.update(build_candidates(client, settings, run_id))
+            results["construção das candidatas"] = "concluída"
+            current_stage = "portão da Silver"
+            approved = run_gate(
+                client, settings, run_id, "quality_silver", silver_rules.build_rules(settings),
+            )
+            results["portão da Silver"] = "aprovada" if approved else "reprovada"
+        if approved:
+            current_stage = "promoção para a silver"
+            ensure_silver_dataset(client, settings)
+            for entity, source in ENTITIES:
+                bronze_run_id = bronze_run_id_of(client, settings, source)
+                with track(
+                    client, settings.runs_table_id, run_id,
+                    etapa="silver_promote", tabela=entity,
+                ) as record:
+                    record.linhas_lidas, record.linhas_gravadas = promote_table(
+                        client, settings, entity, bronze_run_id, run_id,
+                    )
+                    check_counts(entity, record.linhas_lidas, record.linhas_gravadas)
+                copies[f"silver.{entity}"] = client.get_table(
+                    settings.silver_table_id(entity)
+                ).description
+            results["promoção para a silver"] = "concluída"
+        failed = not approved
+        completed = True
+    finally:
+        if not completed and current_stage is not None and current_stage not in results:
+            results[current_stage] = "interrompida por erro"
+        for stage, result in pipeline_stages(results):
+            print(f"{stage}: {result}")
+        rows = sorted(
+            (
+                dict(row) for row in client.list_rows(settings.quality_table_id)
+                if row["run_id"] == run_id
+            ),
+            key=lambda row: (row["tabela"], row["regra"]),
+        )
+        report = format_report(
+            run_id, rows, copies, title="pipeline da Silver",
+            stages=pipeline_stages(results),
+        )
+        output = Path("evidence") / f"silver_pipeline_{run_id}.md"
+        output.parent.mkdir(exist_ok=True)
+        output.write_text(report, encoding="utf-8")
+        print(output)
+
     if failed:
         sys.exit(1)
 

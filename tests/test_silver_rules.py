@@ -11,21 +11,29 @@ def settings():
 
 def test_silver_rules_have_unique_names_and_all_block():
     rules = build_rules(settings())
-    assert len(rules) == 25
-    assert len({rule.name for rule in rules}) == 25
+    assert len(rules) == 28
+    assert len({rule.name for rule in rules}) == 28
     assert all(isinstance(rule, Rule) and rule.severity == "bloqueante" for rule in rules)
-    assert all(rule.operator == "<=" for rule in rules)
+    assert Counter(rule.operator for rule in rules) == {"<=": 25, ">=": 3}
     assert Counter(rule.name.split("__", 1)[1].split("_")[0] for rule in rules) == {
-        "linhas": 6, "chave": 6, "nulos": 7, "desconhecido": 6,
+        "linhas": 6, "chave": 6, "nulos": 7, "desconhecido": 6, "taxa": 3,
     }
 
 
-def test_only_alunos_unknown_network_has_nonzero_limit():
+def test_nonzero_limits_are_only_unknown_network_and_directory_match():
     rules = build_rules(settings())
-    nonzero = [rule for rule in rules if rule.limit != 0]
-    assert [rule.name for rule in nonzero] == ["silver_alunos__desconhecido_rede"]
-    assert nonzero[0].limit == 0.001
-    assert "SAFE_DIVIDE(COUNTIF(" in nonzero[0].sql
+    nonzero = {rule.name: rule for rule in rules if rule.limit != 0}
+    assert {name: rule.limit for name, rule in nonzero.items()} == {
+        "silver_alunos__desconhecido_rede": 0.001,
+        "silver_alunos__taxa_correspondencia_diretorio": 0.999,
+        "silver_indicador_municipio__taxa_correspondencia_diretorio": 1.0,
+        "silver_metas_municipio__taxa_correspondencia_diretorio": 1.0,
+    }
+    assert "SAFE_DIVIDE(COUNTIF(" in nonzero["silver_alunos__desconhecido_rede"].sql
+    for name, rule in nonzero.items():
+        if "taxa_correspondencia_diretorio" in name:
+            assert rule.operator == ">="
+            assert "SAFE_DIVIDE(COUNTIF(sigla_uf IS NOT NULL), COUNT(*)) AS valor" in rule.sql
 
 
 def test_all_rules_use_staging_candidates_and_meta_nulls_sum_seven_columns():
