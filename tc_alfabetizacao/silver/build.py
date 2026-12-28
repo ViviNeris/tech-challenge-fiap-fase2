@@ -9,6 +9,7 @@ from google.cloud import bigquery
 
 from tc_alfabetizacao.bronze.load import TABLES, check_counts
 from tc_alfabetizacao.config import Settings, load_settings
+from tc_alfabetizacao.monitoring.alert import alert_details, build_message, send_alert
 from tc_alfabetizacao.monitoring.run_log import new_run_id, track
 from tc_alfabetizacao.quality import bronze_rules, join_checks, silver_rules
 from tc_alfabetizacao.quality.engine import QualityGateError, run_quality_gate
@@ -169,6 +170,11 @@ def main() -> None:
         output.parent.mkdir(exist_ok=True)
         output.write_text(report, encoding="utf-8")
         print(output)
+        if failed or not completed:
+            details = alert_details(results, rows) + [f"Relatório: {output}"]
+            content = build_message("Falha no pipeline da Silver", run_id, details)
+            sent = send_alert(settings, content)
+            print("alerta enviado" if sent else "alerta NÃO enviado")
 
     if failed:
         sys.exit(1)

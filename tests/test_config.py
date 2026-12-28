@@ -69,3 +69,15 @@ def test_silver_and_candidate_table_ids(monkeypatch):
     settings = config.load_settings()
     assert settings.silver_table_id("alunos") == "meu-projeto.silver_test.alunos"
     assert settings.candidate_table_id("alunos") == "meu-projeto.staging_test.silver_alunos"
+
+
+def test_alert_webhook_defaults_to_none_and_is_hidden_from_repr(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT_ID", "meu-projeto")
+    monkeypatch.delenv("ALERT_WEBHOOK_URL", raising=False)
+    assert config.load_settings().alert_webhook_url is None
+
+    webhook_url = "https://discord.com/api/webhooks/segredo"
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", webhook_url)
+    settings = config.load_settings()
+    assert settings.alert_webhook_url == webhook_url
+    assert webhook_url not in repr(settings)

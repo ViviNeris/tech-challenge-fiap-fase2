@@ -126,6 +126,7 @@ def test_main_stops_after_first_failed_gate(monkeypatch, tmp_path, failed_gate):
     monkeypatch.setattr(build.bigquery, "Client", lambda **kwargs: PipelineClient())
     monkeypatch.setattr(build, "new_run_id", lambda: "20261228T120000Z")
     monkeypatch.setattr(build, "Path", lambda name: tmp_path / name)
+    monkeypatch.setattr(build, "send_alert", lambda *args: False)
     monkeypatch.setattr(build.bronze_rules, "build_rules", lambda settings: [])
     monkeypatch.setattr(build.join_checks, "build_rules", lambda settings: [])
     monkeypatch.setattr(build.silver_rules, "build_rules", lambda settings: [])
@@ -190,6 +191,10 @@ def test_main_promotes_six_entities_after_gates(monkeypatch, tmp_path):
     monkeypatch.setattr(build.bigquery, "Client", lambda **kwargs: PipelineClient())
     monkeypatch.setattr(build, "new_run_id", lambda: "20261228T120000Z")
     monkeypatch.setattr(build, "Path", lambda name: tmp_path / name)
+    monkeypatch.setattr(
+        build, "send_alert",
+        lambda *args: pytest.fail("Alerta não deve ser enviado após aprovação"),
+    )
     monkeypatch.setattr(build, "track", track)
     monkeypatch.setattr(build.bronze_rules, "build_rules", lambda settings: [])
     monkeypatch.setattr(build.join_checks, "build_rules", lambda settings: [])
@@ -238,6 +243,7 @@ def patch_pipeline_for_gate_tests(monkeypatch, tmp_path):
     monkeypatch.setattr(build, "load_settings", lambda: gate_settings)
     monkeypatch.setattr(build.bigquery, "Client", lambda **kwargs: PipelineClient())
     monkeypatch.setattr(build, "new_run_id", lambda: "20261228T120000Z")
+    monkeypatch.setattr(build, "send_alert", lambda *args: False)
     monkeypatch.setattr(build.bronze_rules, "build_rules", lambda settings: [])
     monkeypatch.setattr(build.join_checks, "build_rules", lambda settings: [])
     monkeypatch.setattr(
@@ -249,6 +255,10 @@ def patch_pipeline_for_gate_tests(monkeypatch, tmp_path):
 
 def test_main_reports_interrupted_join_gate_and_propagates_error(monkeypatch, tmp_path):
     report_path = patch_pipeline_for_gate_tests(monkeypatch, tmp_path)
+    alerts = []
+    monkeypatch.setattr(
+        build, "send_alert", lambda settings, content: alerts.append(content) or True,
+    )
 
     def run_gate(client, settings, run_id, etapa, rules):
         if etapa == "quality_joins":
@@ -264,10 +274,17 @@ def test_main_reports_interrupted_join_gate_and_propagates_error(monkeypatch, tm
     assert "| portão dos joins | interrompida por erro |" in report
     for stage in ("construção das candidatas", "portão da Silver", "promoção para a silver"):
         assert f"| {stage} | não executada |" in report
+    assert len(alerts) == 1
+    assert "portão dos joins: interrompida por erro" in alerts[0]
+    assert "Relatório: evidence/silver_pipeline_20261228T120000Z.md" in alerts[0]
 
 
 def test_main_reports_rejected_gate_without_interruption(monkeypatch, tmp_path):
     report_path = patch_pipeline_for_gate_tests(monkeypatch, tmp_path)
+    alerts = []
+    monkeypatch.setattr(
+        build, "send_alert", lambda settings, content: alerts.append(content) or True,
+    )
     monkeypatch.setattr(build, "run_gate", lambda *args: False)
 
     with pytest.raises(SystemExit) as error:
@@ -279,3 +296,5 @@ def test_main_reports_rejected_gate_without_interruption(monkeypatch, tmp_path):
     assert "interrompida por erro" not in report
     for stage in ("portão dos joins", "construção das candidatas", "portão da Silver", "promoção para a silver"):
         assert f"| {stage} | não executada |" in report
+    assert len(alerts) == 1
+    assert "portão do Bronze: reprovada" in alerts[0]
